@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hebei.tourism.mapper.MerchantInfoMapper">
+    <select id="findById" resultType="MerchantInfo">
+        SELECT * FROM merchant_info WHERE id = #{id}
+    </select>
+    <select id="findByUserId" resultType="MerchantInfo">
+        SELECT * FROM merchant_info WHERE user_id = #{userId}
+    </select>
+    <select id="findList" resultType="MerchantInfo">
+        SELECT m.*, u.username FROM merchant_info m LEFT JOIN sys_user u ON m.user_id = u.id
+        <where>
+            <if test="businessType != null and businessType != ''">AND m.business_type = #{businessType}</if>
+            <if test="auditStatus != null and auditStatus != ''">AND m.audit_status = #{auditStatus}</if>
+            <if test="city != null and city != ''">AND m.city = #{city}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (m.shop_name LIKE CONCAT('%',#{keyword},'%') OR m.address LIKE CONCAT('%',#{keyword},'%'))
+            </if>
+        </where>
+        ORDER BY m.create_time DESC
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO merchant_info (user_id, shop_name, business_type, description, business_hours, contact, address, city, cover_image, audit_status)
+        VALUES (#{userId}, #{shopName}, #{businessType}, #{description}, #{businessHours}, #{contact}, #{address}, #{city}, #{coverImage}, #{auditStatus})
+    </insert>
+    <update id="update">
+        UPDATE merchant_info
+        <set>
+            <if test="shopName != null">shop_name = #{shopName},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="businessHours != null">business_hours = #{businessHours},</if>
+            <if test="contact != null">contact = #{contact},</if>
+            <if test="address != null">address = #{address},</if>
+            <if test="city != null">city = #{city},</if>
+            <if test="coverImage != null">cover_image = #{coverImage},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+    <update id="updateAuditStatus">
+        UPDATE merchant_info SET audit_status = #{auditStatus}, reject_reason = #{rejectReason} WHERE id = #{id}
+    </update>
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM merchant_info
+    </select>
+    <select id="countByAuditStatus" resultType="int">
+        SELECT COUNT(*) FROM merchant_info WHERE audit_status = #{auditStatus}
+    </select>
+    <select id="countByBusinessType" resultType="map">
+        SELECT CASE business_type WHEN 'SCENIC' THEN '景点' WHEN 'HOTEL' THEN '住宿' WHEN 'RESTAURANT' THEN '餐饮' ELSE business_type END as name, COUNT(*) as value FROM merchant_info GROUP BY business_type
+    </select>
+</mapper>

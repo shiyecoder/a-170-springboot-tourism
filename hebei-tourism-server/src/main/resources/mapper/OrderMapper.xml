@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hebei.tourism.mapper.OrderMapper">
+    <select id="findById" resultType="Order">
+        SELECT o.*, u.nickname as userNickname, u.phone as userPhone, m.shop_name as merchantName,
+               (CASE WHEN EXISTS(SELECT 1 FROM review r WHERE r.order_id = o.id) THEN 1 ELSE 0 END) as reviewed
+        FROM orders o
+        LEFT JOIN sys_user u ON o.user_id = u.id
+        LEFT JOIN merchant_info m ON o.merchant_id = m.id
+        WHERE o.id = #{id}
+    </select>
+    <select id="findByOrderNo" resultType="Order">
+        SELECT o.*, u.nickname as userNickname, u.phone as userPhone, m.shop_name as merchantName,
+               (CASE WHEN EXISTS(SELECT 1 FROM review r WHERE r.order_id = o.id) THEN 1 ELSE 0 END) as reviewed
+        FROM orders o
+        LEFT JOIN sys_user u ON o.user_id = u.id
+        LEFT JOIN merchant_info m ON o.merchant_id = m.id
+        WHERE o.order_no = #{orderNo}
+    </select>
+    <select id="findList" resultType="Order">
+        SELECT o.*, u.nickname as userNickname, u.phone as userPhone, m.shop_name as merchantName,
+               (CASE WHEN EXISTS(SELECT 1 FROM review r WHERE r.order_id = o.id) THEN 1 ELSE 0 END) as reviewed
+        FROM orders o
+        LEFT JOIN sys_user u ON o.user_id = u.id
+        LEFT JOIN merchant_info m ON o.merchant_id = m.id
+        <where>
+            <if test="userId != null">AND o.user_id = #{userId}</if>
+            <if test="merchantId != null">AND o.merchant_id = #{merchantId}</if>
+            <if test="status != null and status != ''">AND o.status = #{status}</if>
+            <if test="productType != null and productType != ''">AND o.product_type = #{productType}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (o.order_no LIKE CONCAT('%',#{keyword},'%') OR o.product_name LIKE CONCAT('%',#{keyword},'%')
+                OR u.nickname LIKE CONCAT('%',#{keyword},'%') OR u.phone LIKE CONCAT('%',#{keyword},'%'))
+            </if>
+        </where>
+        ORDER BY o.create_time DESC
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO orders (order_no, user_id, merchant_id, product_id, product_name, product_type, quantity, total_price, visit_date, check_in_date, check_out_date, guest_count, status)
+        VALUES (#{orderNo}, #{userId}, #{merchantId}, #{productId}, #{productName}, #{productType}, #{quantity}, #{totalPrice}, #{visitDate}, #{checkInDate}, #{checkOutDate}, #{guestCount}, #{status})
+    </insert>
+    <update id="updateStatus">
+        UPDATE orders
+        <set>
+            status = #{status},
+            <if test="payTime != null">pay_time = #{payTime},</if>
+            <if test="verifyTime != null">verify_time = #{verifyTime},</if>
+            <if test="refundTime != null">refund_time = #{refundTime},</if>
+            <if test="cancelTime != null">cancel_time = #{cancelTime},</if>
+            <if test="refundReason != null">refund_reason = #{refundReason},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM orders
+    </select>
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM orders WHERE status = #{status}
+    </select>
+    <select id="countByMerchant" resultType="int">
+        SELECT COUNT(*) FROM orders WHERE merchant_id = #{merchantId}
+    </select>
+    <select id="countByDateRange" resultType="map">
+        SELECT DATE(create_time) as date,
+               COUNT(*) as count,
+               SUM(CASE WHEN status IN ('PAID','VERIFIED') THEN total_price ELSE 0 END) as revenue
+        FROM orders
+        <where>
+            <if test="startDate != null">AND create_time >= #{startDate}</if>
+            <if test="endDate != null">AND create_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)</if>
+        </where>
+        GROUP BY DATE(create_time)
+        ORDER BY date
+    </select>
+    <select id="sumRevenueByMerchant" resultType="map">
+        SELECT m.shop_name as name, SUM(o.total_price) as value
+        FROM orders o LEFT JOIN merchant_info m ON o.merchant_id = m.id
+        WHERE o.status IN ('PAID','VERIFIED')
+        GROUP BY o.merchant_id, m.shop_name ORDER BY value DESC LIMIT 10
+    </select>
+    <select id="countByProductType" resultType="map">
+        SELECT product_type as name, COUNT(*) as value FROM orders GROUP BY product_type
+    </select>
+    <select id="sumTotalRevenue" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_price), 0) FROM orders WHERE status IN ('PAID','VERIFIED')
+    </select>
+    <select id="sumRevenueByMerchantId" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_price), 0) FROM orders WHERE merchant_id = #{merchantId} AND status IN ('PAID','VERIFIED')
+    </select>
+    <select id="findTimeoutOrders" resultType="Order">
+        SELECT * FROM orders WHERE status = 'PENDING' AND create_time &lt; DATE_SUB(NOW(), INTERVAL 30 MINUTE)
+    </select>
+</mapper>

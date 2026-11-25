@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hebei.tourism.mapper.ScenicSpotMapper">
+    <select id="findById" resultType="ScenicSpot">
+        SELECT * FROM scenic_spot WHERE id = #{id}
+    </select>
+    <select id="findList" resultType="ScenicSpot">
+        SELECT * FROM scenic_spot
+        <where>
+            <if test="city != null and city != ''">AND city = #{city}</if>
+            <if test="district != null and district != ''">AND district = #{district}</if>
+            <if test="minRating != null">AND rating >= #{minRating}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (name LIKE CONCAT('%',#{keyword},'%') OR description LIKE CONCAT('%',#{keyword},'%') OR location LIKE CONCAT('%',#{keyword},'%'))
+            </if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+        ORDER BY rating DESC, review_count DESC
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO scenic_spot (name, description, detail, open_time, ticket_price, location, city, district, level, cover_image, images, rating, review_count, status)
+        VALUES (#{name}, #{description}, #{detail}, #{openTime}, #{ticketPrice}, #{location}, #{city}, #{district}, #{level}, #{coverImage}, #{images}, #{rating}, #{reviewCount}, #{status})
+    </insert>
+    <update id="update">
+        UPDATE scenic_spot
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="detail != null">detail = #{detail},</if>
+            <if test="openTime != null">open_time = #{openTime},</if>
+            <if test="ticketPrice != null">ticket_price = #{ticketPrice},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="city != null">city = #{city},</if>
+            <if test="district != null">district = #{district},</if>
+            <if test="level != null">level = #{level},</if>
+            <if test="coverImage != null">cover_image = #{coverImage},</if>
+            <if test="images != null">images = #{images},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+    <delete id="delete">
+        DELETE FROM scenic_spot WHERE id = #{id}
+    </delete>
+    <update id="updateRating">
+        UPDATE scenic_spot SET rating = #{rating}, review_count = #{reviewCount} WHERE id = #{id}
+    </update>
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM scenic_spot WHERE status = 1
+    </select>
+    <select id="findTopRated" resultType="ScenicSpot">
+        SELECT * FROM scenic_spot WHERE status = 1 ORDER BY rating DESC LIMIT #{limit}
+    </select>
+    <select id="findAllCities" resultType="String">
+        SELECT DISTINCT city FROM scenic_spot WHERE city IS NOT NULL AND city != '' ORDER BY city
+    </select>
+    <select id="countByCity" resultType="map">
+        SELECT city as name, COUNT(*) as value FROM scenic_spot WHERE status = 1 GROUP BY city ORDER BY value DESC
+    </select>
+    <select id="topRatedWithName" resultType="map">
+        SELECT name, COALESCE(rating, 0) as value FROM scenic_spot WHERE status = 1 ORDER BY rating DESC LIMIT #{limit}
+    </select>
+</mapper>

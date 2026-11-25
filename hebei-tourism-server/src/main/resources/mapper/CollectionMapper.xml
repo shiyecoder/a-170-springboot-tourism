@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hebei.tourism.mapper.CollectionMapper">
+    <select id="findByUserId" resultType="UserCollection">
+        SELECT c.*,
+        CASE WHEN c.target_type = 'SCENIC' THEN s.name
+             WHEN c.target_type = 'NEWS' THEN n.title END as targetName,
+        CASE WHEN c.target_type = 'SCENIC' THEN s.cover_image
+             WHEN c.target_type = 'NEWS' THEN n.cover_image END as targetImage,
+        CASE WHEN c.target_type = 'SCENIC' THEN CAST(s.rating AS CHAR) END as targetRating
+        FROM collection c
+        LEFT JOIN scenic_spot s ON c.target_type = 'SCENIC' AND c.target_id = s.id
+        LEFT JOIN news n ON c.target_type = 'NEWS' AND c.target_id = n.id
+        <where>
+            c.user_id = #{userId}
+            <if test="targetType != null and targetType != ''">AND c.target_type = #{targetType}</if>
+        </where>
+        ORDER BY c.create_time DESC
+    </select>
+    <insert id="insert">
+        INSERT INTO collection (user_id, target_type, target_id) VALUES (#{userId}, #{targetType}, #{targetId})
+    </insert>
+    <delete id="delete">
+        DELETE FROM collection WHERE user_id = #{userId} AND target_type = #{targetType} AND target_id = #{targetId}
+    </delete>
+    <select id="isCollected" resultType="int">
+        SELECT COUNT(*) FROM collection WHERE user_id = #{userId} AND target_type = #{targetType} AND target_id = #{targetId}
+    </select>
+</mapper>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hebei.tourism.mapper.MessageMapper">
+    <select id="findByUserId" resultType="Message">
+        SELECT * FROM message
+        <where>
+            user_id = #{userId}
+            <if test="type != null and type != ''">AND type = #{type}</if>
+            <if test="isRead != null">AND is_read = #{isRead}</if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO message (user_id, title, content, type, is_read)
+        VALUES (#{userId}, #{title}, #{content}, #{type}, 0)
+    </insert>
+    <update id="markRead">
+        UPDATE message SET is_read = 1 WHERE id = #{id}
+    </update>
+    <update id="markAllRead">
+        UPDATE message SET is_read = 1 WHERE user_id = #{userId} AND is_read = 0
+    </update>
+    <select id="countUnread" resultType="int">
+        SELECT COUNT(*) FROM message WHERE user_id = #{userId} AND is_read = 0
+    </select>
+</mapper>

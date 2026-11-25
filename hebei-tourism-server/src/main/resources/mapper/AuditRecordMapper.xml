@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hebei.tourism.mapper.AuditRecordMapper">
+    <select id="findById" resultType="AuditRecord">
+        SELECT a.*, m.shop_name as shopName, m.business_type as businessType
+        FROM audit_record a LEFT JOIN merchant_info m ON a.merchant_id = m.id WHERE a.id = #{id}
+    </select>
+    <select id="findList" resultType="AuditRecord">
+        SELECT a.*, m.shop_name as shopName, m.business_type as businessType
+        FROM audit_record a LEFT JOIN merchant_info m ON a.merchant_id = m.id
+        <where>
+            <if test="auditType != null and auditType != ''">AND a.audit_type = #{auditType}</if>
+            <if test="status != null and status != ''">AND a.status = #{status}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (m.shop_name LIKE CONCAT('%',#{keyword},'%'))
+            </if>
+        </where>
+        ORDER BY a.create_time DESC
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO audit_record (merchant_id, audit_type, content, status) VALUES (#{merchantId}, #{auditType}, #{content}, #{status})
+    </insert>
+    <update id="updateStatus">
+        UPDATE audit_record SET status = #{status}, reject_reason = #{rejectReason}, reviewer_id = #{reviewerId} WHERE id = #{id}
+    </update>
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM audit_record WHERE status = #{status}
+    </select>
+</mapper>
